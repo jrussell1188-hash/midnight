@@ -1,0 +1,1106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Midnight Raiding — Analytics</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:        #0a0a0f;
+  --bg2:       #111118;
+  --bg3:       #18181f;
+  --border:    rgba(255,255,255,0.07);
+  --border2:   rgba(255,255,255,0.13);
+  --text:      #e8e6f0;
+  --muted:     #7a7890;
+  --dim:       #4a4860;
+  --accent:    #7c6af7;
+  --accent2:   #a594ff;
+  --gold:      #d4a843;
+  --gold2:     #f0c060;
+  --green:     #3ecf8e;
+  --red:       #f06060;
+  --orange:    #f0904a;
+  --blue:      #4ab0f0;
+  --glow:      rgba(124,106,247,0.15);
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: 'Syne', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+/* Background grid */
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background-image:
+    linear-gradient(rgba(124,106,247,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(124,106,247,0.03) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ── LAYOUT ────────────────────────────────── */
+.app { position: relative; z-index: 1; max-width: 1100px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+
+/* ── HEADER ────────────────────────────────── */
+header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 3rem; padding-bottom: 1.5rem;
+  border-bottom: 1px solid var(--border);
+}
+.logo { display: flex; align-items: center; gap: 14px; }
+.logo-mark {
+  width: 40px; height: 40px; border-radius: 10px;
+  background: linear-gradient(135deg, var(--accent), #4a3aaf);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px; font-weight: 800; color: #fff;
+  letter-spacing: -1px;
+}
+.logo-text { font-size: 18px; font-weight: 700; letter-spacing: -0.5px; }
+.logo-sub { font-size: 11px; color: var(--muted); font-family: 'JetBrains Mono', monospace; margin-top: 1px; }
+.header-right { display: flex; align-items: center; gap: 12px; }
+.auth-status {
+  font-size: 12px; font-family: 'JetBrains Mono', monospace;
+  padding: 5px 12px; border-radius: 20px;
+  border: 1px solid var(--border2);
+  color: var(--muted);
+}
+.auth-status.connected { border-color: rgba(62,207,142,0.4); color: var(--green); }
+
+/* ── BUTTONS ────────────────────────────────── */
+.btn {
+  font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 600;
+  padding: 9px 20px; border-radius: 8px; cursor: pointer;
+  border: 1px solid transparent; transition: all 0.18s; letter-spacing: 0.02em;
+}
+.btn-primary {
+  background: var(--accent); color: #fff; border-color: var(--accent);
+}
+.btn-primary:hover { background: var(--accent2); border-color: var(--accent2); transform: translateY(-1px); }
+.btn-ghost { background: transparent; color: var(--text); border-color: var(--border2); }
+.btn-ghost:hover { border-color: var(--border); background: var(--bg3); }
+.btn-sm { font-size: 12px; padding: 6px 14px; }
+.btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none !important; }
+
+/* ── SETUP SCREEN ────────────────────────────────── */
+#setup-screen { max-width: 560px; margin: 0 auto; }
+.setup-card {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 16px; padding: 2.5rem;
+}
+.setup-card h2 { font-size: 22px; font-weight: 700; margin-bottom: 0.5rem; }
+.setup-card p { font-size: 14px; color: var(--muted); line-height: 1.6; margin-bottom: 1.75rem; }
+.step-list { list-style: none; margin-bottom: 2rem; }
+.step-list li {
+  display: flex; gap: 14px; align-items: flex-start;
+  padding: 12px 0; border-bottom: 1px solid var(--border);
+  font-size: 13px; color: var(--muted); line-height: 1.5;
+}
+.step-list li:last-child { border-bottom: none; }
+.step-num {
+  min-width: 24px; height: 24px; border-radius: 50%;
+  background: var(--bg3); border: 1px solid var(--border2);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 700; color: var(--accent2);
+  font-family: 'JetBrains Mono', monospace; flex-shrink: 0;
+}
+.step-list a { color: var(--accent2); text-decoration: none; }
+.step-list a:hover { text-decoration: underline; }
+.input-group { margin-bottom: 1rem; }
+.input-label { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; display: block; }
+.input-field {
+  width: 100%; padding: 10px 14px;
+  background: var(--bg3); border: 1px solid var(--border);
+  border-radius: 8px; color: var(--text);
+  font-family: 'JetBrains Mono', monospace; font-size: 13px;
+  transition: border-color 0.15s;
+}
+.input-field:focus { outline: none; border-color: var(--accent); }
+.input-field::placeholder { color: var(--dim); }
+.connect-actions { display: flex; gap: 10px; margin-top: 1.5rem; }
+.error-msg { font-size: 12px; color: var(--red); margin-top: 8px; display: none; }
+
+/* ── MAIN DASHBOARD ────────────────────────────────── */
+#dashboard { display: none; }
+
+.section-label {
+  font-size: 11px; font-weight: 700; color: var(--muted);
+  text-transform: uppercase; letter-spacing: 0.1em;
+  margin-bottom: 1rem;
+}
+.controls-bar {
+  display: flex; align-items: center; gap: 12px;
+  margin-bottom: 2rem; flex-wrap: wrap;
+}
+.report-input-wrap { display: flex; gap: 8px; flex: 1; min-width: 300px; }
+.report-input-wrap .input-field { flex: 1; }
+
+/* ── TABS ────────────────────────────────── */
+.tabs { display: flex; gap: 2px; margin-bottom: 2rem; border-bottom: 1px solid var(--border); }
+.tab {
+  font-size: 13px; font-weight: 600; padding: 10px 18px;
+  color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent;
+  margin-bottom: -1px; transition: all 0.15s; letter-spacing: 0.02em;
+}
+.tab:hover { color: var(--text); }
+.tab.active { color: var(--accent2); border-bottom-color: var(--accent); }
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+/* ── STAT CARDS ────────────────────────────────── */
+.stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 2rem; }
+.stat-card {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 12px; padding: 1.1rem 1.25rem;
+}
+.stat-card-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 6px; }
+.stat-card-value { font-size: 26px; font-weight: 800; letter-spacing: -1px; color: var(--text); }
+.stat-card-sub { font-size: 11px; color: var(--dim); margin-top: 3px; font-family: 'JetBrains Mono', monospace; }
+.stat-card.accent-card { border-color: rgba(124,106,247,0.3); background: linear-gradient(135deg, rgba(124,106,247,0.08), var(--bg2)); }
+.stat-card.gold-card { border-color: rgba(212,168,67,0.3); background: linear-gradient(135deg, rgba(212,168,67,0.06), var(--bg2)); }
+.stat-card.green-card { border-color: rgba(62,207,142,0.3); background: linear-gradient(135deg, rgba(62,207,142,0.06), var(--bg2)); }
+
+/* ── PLAYER TABLE ────────────────────────────────── */
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+thead th {
+  text-align: left; padding: 10px 14px;
+  font-size: 11px; font-weight: 700; color: var(--muted);
+  text-transform: uppercase; letter-spacing: 0.08em;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer; user-select: none; white-space: nowrap;
+}
+thead th:hover { color: var(--text); }
+thead th.sorted { color: var(--accent2); }
+tbody tr {
+  border-bottom: 1px solid var(--border);
+  transition: background 0.1s;
+}
+tbody tr:hover { background: var(--bg3); }
+tbody tr:last-child { border-bottom: none; }
+td { padding: 11px 14px; vertical-align: middle; }
+.player-name-cell { font-weight: 600; font-size: 14px; }
+.player-name-cell.is-you { color: var(--accent2); }
+
+/* ── PARSE BAR ────────────────────────────────── */
+.parse-bar-wrap { display: flex; align-items: center; gap: 10px; }
+.parse-bar-bg { flex: 1; height: 5px; background: rgba(255,255,255,0.07); border-radius: 3px; overflow: hidden; min-width: 80px; }
+.parse-bar-fill { height: 100%; border-radius: 3px; transition: width 0.4s ease; }
+.parse-num { font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 500; min-width: 28px; text-align: right; }
+
+/* ── TIER BADGE ────────────────────────────────── */
+.tier-badge {
+  font-size: 10px; font-weight: 700; padding: 2px 8px;
+  border-radius: 20px; letter-spacing: 0.05em; text-transform: uppercase;
+}
+.tb-cc { background: rgba(124,106,247,0.2); color: #a594ff; border: 1px solid rgba(124,106,247,0.3); }
+.tb-s  { background: rgba(62,207,142,0.15); color: #3ecf8e; border: 1px solid rgba(62,207,142,0.25); }
+.tb-a  { background: rgba(74,176,240,0.15); color: #4ab0f0; border: 1px solid rgba(74,176,240,0.25); }
+.tb-nw { background: rgba(122,120,144,0.15); color: #7a7890; border: 1px solid rgba(122,120,144,0.2); }
+
+/* ── ATTENDANCE DOT GRID ────────────────────────────── */
+.att-dots { display: flex; gap: 4px; flex-wrap: wrap; }
+.att-dot {
+  width: 10px; height: 10px; border-radius: 2px;
+  background: rgba(255,255,255,0.08);
+  title: '';
+}
+.att-dot.present { background: var(--green); }
+.att-dot.absent  { background: rgba(255,255,255,0.08); }
+
+/* ── FIGHT BREAKDOWN ────────────────────────────────── */
+.boss-section { margin-bottom: 1.5rem; }
+.boss-header {
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 14px; background: var(--bg2);
+  border: 1px solid var(--border); border-radius: 10px;
+  cursor: pointer; transition: border-color 0.15s;
+}
+.boss-header:hover { border-color: var(--border2); }
+.boss-name { font-size: 14px; font-weight: 700; flex: 1; }
+.boss-diff { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 10px; }
+.bd-heroic { background: rgba(124,106,247,0.15); color: var(--accent2); }
+.bd-normal { background: rgba(74,176,240,0.12); color: var(--blue); }
+.boss-meta { font-size: 11px; color: var(--muted); font-family: 'JetBrains Mono', monospace; }
+.boss-body { padding: 1px 0 0; display: none; }
+.boss-body.open { display: block; }
+
+/* ── LOADING / EMPTY ────────────────────────────────── */
+.loading-state {
+  display: flex; flex-direction: column; align-items: center;
+  justify-content: center; padding: 4rem 2rem; gap: 16px;
+  color: var(--muted); font-size: 14px;
+}
+.spinner {
+  width: 32px; height: 32px; border-radius: 50%;
+  border: 2px solid var(--border); border-top-color: var(--accent);
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.empty-state {
+  text-align: center; padding: 4rem 2rem;
+  color: var(--muted); font-size: 14px; line-height: 1.7;
+}
+.empty-state .empty-icon { font-size: 36px; margin-bottom: 1rem; opacity: 0.4; }
+
+/* ── FIGHT TYPE TOGGLE ────────────────────────────────── */
+.toggle-group { display: flex; gap: 4px; background: var(--bg3); border-radius: 8px; padding: 3px; }
+.toggle-opt {
+  font-size: 12px; font-weight: 600; padding: 5px 12px; border-radius: 6px;
+  cursor: pointer; color: var(--muted); transition: all 0.15s;
+  border: none; background: none; font-family: 'Syne', sans-serif;
+}
+.toggle-opt.active { background: var(--bg2); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,0.4); }
+
+/* ── WIPE/KILL PILLS ────────────────────────────────── */
+.kill-pill { font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 10px; letter-spacing: 0.04em; }
+.kp-kill { background: rgba(62,207,142,0.15); color: var(--green); }
+.kp-wipe { background: rgba(240,96,96,0.15); color: var(--red); }
+
+/* ── PULL HISTORY ────────────────────────────────── */
+.pull-row {
+  display: flex; align-items: center; gap: 10px; padding: 8px 14px;
+  border-radius: 6px; margin-bottom: 2px; font-size: 12px;
+}
+.pull-row:hover { background: var(--bg3); }
+.pull-pct { color: var(--muted); font-family: 'JetBrains Mono', monospace; min-width: 50px; }
+.pull-time { color: var(--dim); font-family: 'JetBrains Mono', monospace; min-width: 50px; }
+
+/* ── RESPONSIVE ────────────────────────────────── */
+@media (max-width: 600px) {
+  .stat-grid { grid-template-columns: 1fr 1fr; }
+  .controls-bar { flex-direction: column; align-items: stretch; }
+  .tabs { overflow-x: auto; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- HEADER -->
+  <header>
+    <div class="logo">
+      <div class="logo-mark">MR</div>
+      <div>
+        <div class="logo-text">Midnight Raiding</div>
+        <div class="logo-sub">raid analytics // season 1</div>
+      </div>
+    </div>
+    <div class="header-right">
+      <div class="auth-status" id="auth-status">not connected</div>
+      <button class="btn btn-ghost btn-sm" id="disconnect-btn" style="display:none" onclick="disconnect()">Disconnect</button>
+    </div>
+  </header>
+
+  <!-- SETUP SCREEN -->
+  <div id="setup-screen">
+    <div class="setup-card">
+      <h2>Connect to WarcraftLogs</h2>
+      <p>This tool uses the WarcraftLogs v2 API with PKCE authentication — no server required, credentials never leave your browser.</p>
+
+      <ul class="step-list">
+        <li>
+          <span class="step-num">1</span>
+          <span>Go to <a href="https://www.warcraftlogs.com/api/clients" target="_blank">warcraftlogs.com/api/clients</a> and click <strong>Create Client</strong>.</span>
+        </li>
+        <li>
+          <span class="step-num">2</span>
+          <span>Name it anything (e.g. "Midnight Raiding Tool"). Leave Redirect URI blank for now — the tool handles auth via popup.</span>
+        </li>
+        <li>
+          <span class="step-num">3</span>
+          <span>Copy your <strong>Client ID</strong> (you don't need the secret for PKCE) and paste it below.</span>
+        </li>
+        <li>
+          <span class="step-num">4</span>
+          <span>Click <strong>Connect</strong> — a WarcraftLogs login popup will appear. Authorize the app and you're in.</span>
+        </li>
+      </ul>
+
+      <div class="input-group">
+        <label class="input-label" for="client-id-input">Client ID</label>
+        <input class="input-field" id="client-id-input" type="text" placeholder="Paste your WarcraftLogs client ID here" autocomplete="off" spellcheck="false">
+      </div>
+
+      <div class="input-group">
+        <label class="input-label" for="guild-input">Guild Name</label>
+        <input class="input-field" id="guild-input" type="text" placeholder="Midnight Raiding" value="Midnight Raiding" autocomplete="off">
+      </div>
+
+      <div class="input-group">
+        <label class="input-label" for="server-input">Realm / Region</label>
+        <div style="display:flex;gap:8px">
+          <input class="input-field" id="server-input" type="text" placeholder="Realm name" value="Zul'jin" style="flex:2">
+          <select class="input-field" id="region-input" style="flex:1">
+            <option value="US">US</option>
+            <option value="EU">EU</option>
+            <option value="KR">KR</option>
+            <option value="TW">TW</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="error-msg" id="connect-error"></div>
+
+      <div class="connect-actions">
+        <button class="btn btn-primary" id="connect-btn" onclick="startAuth()">Connect to WarcraftLogs</button>
+        <button class="btn btn-ghost" onclick="loadDemo()">Load demo data</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN DASHBOARD -->
+  <div id="dashboard">
+
+    <div class="controls-bar">
+      <div class="report-input-wrap">
+        <input class="input-field" id="report-url-input" type="text" placeholder="Paste a WarcraftLogs report URL or code to load a specific report…" style="font-family:'JetBrains Mono',monospace;font-size:12px">
+        <button class="btn btn-primary btn-sm" onclick="loadReport()">Load Report</button>
+      </div>
+      <button class="btn btn-ghost btn-sm" onclick="loadGuildReports()">Fetch Latest Guild Reports</button>
+    </div>
+
+    <!-- OVERVIEW STATS -->
+    <div class="stat-grid" id="overview-stats">
+      <div class="stat-card accent-card">
+        <div class="stat-card-label">Reports loaded</div>
+        <div class="stat-card-value" id="stat-reports">0</div>
+        <div class="stat-card-sub">this tier</div>
+      </div>
+      <div class="stat-card gold-card">
+        <div class="stat-card-label">Bosses tracked</div>
+        <div class="stat-card-value" id="stat-bosses">0</div>
+        <div class="stat-card-sub">kills + wipes</div>
+      </div>
+      <div class="stat-card green-card">
+        <div class="stat-card-label">DPS players</div>
+        <div class="stat-card-value" id="stat-players">0</div>
+        <div class="stat-card-sub">5+ appearances</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card-label">Total pulls</div>
+        <div class="stat-card-value" id="stat-pulls">0</div>
+        <div class="stat-card-sub">kills + wipes</div>
+      </div>
+    </div>
+
+    <!-- TABS -->
+    <div class="tabs">
+      <div class="tab active" onclick="switchTab('overview')">Overview</div>
+      <div class="tab" onclick="switchTab('damage')">Damage</div>
+      <div class="tab" onclick="switchTab('healing')">Healing</div>
+      <div class="tab" onclick="switchTab('tanks')">Tanks</div>
+      <div class="tab" onclick="switchTab('attendance')">Attendance</div>
+      <div class="tab" onclick="switchTab('fights')">Fight Log</div>
+    </div>
+
+    <!-- OVERVIEW TAB -->
+    <div id="tab-overview" class="tab-panel active">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;flex-wrap:wrap;gap:8px">
+        <div class="section-label">DPS rankings · avg parse % · within-raid percentile</div>
+        <div class="toggle-group">
+          <button class="toggle-opt active" onclick="setKillFilter('all', this)">All pulls</button>
+          <button class="toggle-opt" onclick="setKillFilter('kills', this)">Kills only</button>
+          <button class="toggle-opt" onclick="setKillFilter('first', this)">First kills</button>
+        </div>
+      </div>
+      <div class="table-wrap" id="overview-table-wrap">
+        <div class="empty-state"><div class="empty-icon">⚔</div>No data loaded yet.<br>Connect and fetch guild reports to get started.</div>
+      </div>
+    </div>
+
+    <!-- DAMAGE TAB -->
+    <div id="tab-damage" class="tab-panel">
+      <div class="section-label" style="margin-bottom:1rem">Per-boss damage breakdown</div>
+      <div id="damage-content">
+        <div class="empty-state"><div class="empty-icon">💥</div>No damage data yet.</div>
+      </div>
+    </div>
+
+    <!-- HEALING TAB -->
+    <div id="tab-healing" class="tab-panel">
+      <div class="section-label" style="margin-bottom:1rem">Healer performance</div>
+      <div id="healing-content">
+        <div class="empty-state"><div class="empty-icon">✨</div>No healing data yet.</div>
+      </div>
+    </div>
+
+    <!-- TANKS TAB -->
+    <div id="tab-tanks" class="tab-panel">
+      <div class="section-label" style="margin-bottom:1rem">Tank metrics</div>
+      <div id="tanks-content">
+        <div class="empty-state"><div class="empty-icon">🛡</div>No tank data yet.</div>
+      </div>
+    </div>
+
+    <!-- ATTENDANCE TAB -->
+    <div id="tab-attendance" class="tab-panel">
+      <div class="section-label" style="margin-bottom:1rem">Roster attendance · by report</div>
+      <div id="attendance-content">
+        <div class="empty-state"><div class="empty-icon">📋</div>No attendance data yet.</div>
+      </div>
+    </div>
+
+    <!-- FIGHT LOG TAB -->
+    <div id="tab-fights" class="tab-panel">
+      <div class="section-label" style="margin-bottom:1rem">Individual fight log</div>
+      <div id="fights-content">
+        <div class="empty-state"><div class="empty-icon">📜</div>No fights loaded yet.</div>
+      </div>
+    </div>
+
+  </div><!-- /dashboard -->
+
+</div><!-- /app -->
+
+<script>
+// ══════════════════════════════════════════
+// CONFIG & STATE
+// ══════════════════════════════════════════
+const WCL_BASE     = 'https://www.warcraftlogs.com';
+const AUTH_URI     = WCL_BASE + '/oauth/authorize';
+const TOKEN_URI    = WCL_BASE + '/oauth/token';
+const API_URI      = WCL_BASE + '/api/v2/user';
+
+// Known non-DPS — update as roster evolves
+const EXCLUDE = new Set([
+  'Asterus','Nalorakk','Gigamonk','Gweilo',
+  'Wrekkd','Tankniique','Tanknique','Frawgie','Mordantly',
+  'Pshaman','Psunami','Crispyushi','Wayofpud','Kaptunok'
+]);
+
+const YOU = 'Vris';
+
+let state = {
+  clientId: '',
+  accessToken: null,
+  tokenExpiry: null,
+  guild: 'Midnight Raiding',
+  realm: "Zul'jin",
+  region: 'US',
+  reports: [],       // raw WCL report objects
+  fights: [],        // normalised fight records
+  killFilter: 'all'
+};
+
+// ══════════════════════════════════════════
+// PKCE HELPERS
+// ══════════════════════════════════════════
+function randomBase64url(len) {
+  const arr = new Uint8Array(len);
+  crypto.getRandomValues(arr);
+  return btoa(String.fromCharCode(...arr)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'');
+}
+
+async function sha256base64url(str) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+  return btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'');
+}
+
+// ══════════════════════════════════════════
+// AUTH FLOW
+// ══════════════════════════════════════════
+async function startAuth() {
+  const clientId = document.getElementById('client-id-input').value.trim();
+  if (!clientId) { showError('Please enter your Client ID first.'); return; }
+
+  state.clientId   = clientId;
+  state.guild      = document.getElementById('guild-input').value.trim() || 'Midnight Raiding';
+  state.realm      = document.getElementById('server-input').value.trim() || "Zul'jin";
+  state.region     = document.getElementById('region-input').value;
+
+  const verifier   = randomBase64url(64);
+  const challenge  = await sha256base64url(verifier);
+  const stateParam = randomBase64url(16);
+
+  sessionStorage.setItem('pkce_verifier', verifier);
+  sessionStorage.setItem('pkce_state',    stateParam);
+
+  // We use a redirect_uri pointing to this same page.
+  // The page detects the ?code= param on load and handles the exchange.
+  const redirectUri = window.location.href.split('?')[0].split('#')[0];
+  sessionStorage.setItem('pkce_redirect', redirectUri);
+  sessionStorage.setItem('pkce_client',   clientId);
+
+  const params = new URLSearchParams({
+    client_id:             clientId,
+    redirect_uri:          redirectUri,
+    response_type:         'code',
+    scope:                 'view-user-profile view-private-reports',
+    state:                 stateParam,
+    code_challenge:        challenge,
+    code_challenge_method: 'S256',
+  });
+
+  // Navigate directly (works when served over http://localhost)
+  window.location.href = AUTH_URI + '?' + params.toString();
+}
+
+async function handleCallback() {
+  const params    = new URLSearchParams(window.location.search);
+  const code      = params.get('code');
+  const retState  = params.get('state');
+  const error     = params.get('error');
+
+  if (error) { showError('WarcraftLogs denied access: ' + error); return; }
+  if (!code)  return; // not a callback
+
+  const verifier   = sessionStorage.getItem('pkce_verifier');
+  const savedState = sessionStorage.getItem('pkce_state');
+  const redirectUri= sessionStorage.getItem('pkce_redirect');
+  const clientId   = sessionStorage.getItem('pkce_client');
+
+  if (retState !== savedState) { showError('State mismatch — possible CSRF. Try again.'); return; }
+
+  // Exchange code for token
+  const body = new URLSearchParams({
+    grant_type:    'authorization_code',
+    client_id:     clientId,
+    redirect_uri:  redirectUri,
+    code:          code,
+    code_verifier: verifier,
+  });
+
+  try {
+    const res  = await fetch(TOKEN_URI, { method:'POST', body, headers:{'Content-Type':'application/x-www-form-urlencoded'} });
+    const data = await res.json();
+    if (data.access_token) {
+      state.accessToken = data.access_token;
+      state.tokenExpiry = Date.now() + (data.expires_in || 3600) * 1000;
+      state.clientId    = clientId;
+      state.guild       = sessionStorage.getItem('wcl_guild')   || 'Midnight Raiding';
+      state.realm       = sessionStorage.getItem('wcl_realm')   || "Zul'jin";
+      state.region      = sessionStorage.getItem('wcl_region')  || 'US';
+      // Clean URL
+      window.history.replaceState({}, '', window.location.pathname);
+      sessionStorage.removeItem('pkce_verifier');
+      sessionStorage.removeItem('pkce_state');
+      onConnected();
+    } else {
+      showError('Token exchange failed: ' + JSON.stringify(data));
+    }
+  } catch(e) {
+    showError('Token exchange error: ' + e.message);
+  }
+}
+
+function disconnect() {
+  state.accessToken = null;
+  state.reports = [];
+  state.fights  = [];
+  document.getElementById('setup-screen').style.display = '';
+  document.getElementById('dashboard').style.display = 'none';
+  document.getElementById('auth-status').textContent = 'not connected';
+  document.getElementById('auth-status').className = 'auth-status';
+  document.getElementById('disconnect-btn').style.display = 'none';
+}
+
+function onConnected() {
+  document.getElementById('setup-screen').style.display = 'none';
+  document.getElementById('dashboard').style.display = 'block';
+  const statusEl = document.getElementById('auth-status');
+  statusEl.textContent = 'connected';
+  statusEl.className = 'auth-status connected';
+  document.getElementById('disconnect-btn').style.display = '';
+}
+
+// ══════════════════════════════════════════
+// GraphQL QUERY
+// ══════════════════════════════════════════
+async function gql(query, variables = {}) {
+  const res = await fetch(API_URI, {
+    method: 'POST',
+    headers: {
+      'Content-Type':  'application/json',
+      'Authorization': 'Bearer ' + state.accessToken,
+    },
+    body: JSON.stringify({ query, variables }),
+  });
+  const json = await res.json();
+  if (json.errors) throw new Error(json.errors.map(e => e.message).join('; '));
+  return json.data;
+}
+
+// ══════════════════════════════════════════
+// GUILD REPORTS
+// ══════════════════════════════════════════
+async function loadGuildReports() {
+  showLoading('overview-table-wrap', 'Fetching guild reports…');
+  try {
+    const data = await gql(`
+      query GuildReports($name: String!, $serverSlug: String!, $serverRegion: String!) {
+        guildData {
+          guild(name: $name, serverSlug: $serverSlug, serverRegion: $serverRegion) {
+            reports(limit: 20) {
+              data {
+                code title startTime endTime zone { name }
+                fights(killType: All) {
+                  id name kill startTime endTime difficulty
+                  friendlyPlayers
+                }
+              }
+            }
+          }
+        }
+      }
+    `, {
+      name:         state.guild,
+      serverSlug:   state.realm.toLowerCase().replace(/'/g,'').replace(/ /g,'-'),
+      serverRegion: state.region,
+    });
+
+    const reports = data?.guildData?.guild?.reports?.data || [];
+    if (!reports.length) {
+      showEmptyState('overview-table-wrap', 'No reports found. Check guild name and realm.');
+      return;
+    }
+    state.reports = reports;
+    processReports(reports);
+  } catch(e) {
+    showEmptyState('overview-table-wrap', 'Error fetching reports: ' + e.message);
+  }
+}
+
+async function loadReport() {
+  const input = document.getElementById('report-url-input').value.trim();
+  if (!input) return;
+
+  // Extract report code from URL or use directly
+  const match = input.match(/reports\/([A-Za-z0-9]+)/);
+  const code  = match ? match[1] : input;
+
+  showLoading('overview-table-wrap', 'Loading report ' + code + '…');
+  try {
+    const data = await gql(`
+      query Report($code: String!) {
+        reportData {
+          report(code: $code) {
+            code title startTime endTime zone { name }
+            fights(killType: All) {
+              id name kill startTime endTime difficulty
+              friendlyPlayers
+              rankings(playerMetric: dps)
+            }
+            playerDetails(startTime: 0, endTime: 999999999)
+          }
+        }
+      }
+    `, { code });
+
+    const report = data?.reportData?.report;
+    if (!report) { showEmptyState('overview-table-wrap', 'Report not found.'); return; }
+
+    // Merge into state
+    const existing = state.reports.findIndex(r => r.code === code);
+    if (existing >= 0) state.reports[existing] = report;
+    else state.reports.push(report);
+
+    processReports(state.reports);
+  } catch(e) {
+    showEmptyState('overview-table-wrap', 'Error: ' + e.message);
+  }
+}
+
+// ══════════════════════════════════════════
+// DATA PROCESSING
+// ══════════════════════════════════════════
+function processReports(reports) {
+  // Flatten fights
+  const fights = [];
+  for (const r of reports) {
+    for (const f of (r.fights || [])) {
+      fights.push({
+        reportCode: r.code,
+        reportTitle: r.title,
+        reportStart: r.startTime,
+        boss: f.name,
+        difficulty: f.difficulty >= 4 ? 'Heroic' : 'Normal',
+        isKill: f.kill,
+        startTime: f.startTime,
+        endTime: f.endTime,
+        duration: f.endTime - f.startTime,
+        players: f.friendlyPlayers || [],
+        rankings: f.rankings || null,
+        fightId: f.id,
+      });
+    }
+  }
+  state.fights = fights;
+
+  updateStats(reports, fights);
+  renderOverview();
+  renderAttendance(reports, fights);
+  renderFightLog(fights);
+}
+
+function tierLabel(s) {
+  if (s >= 55) return ['Core Carry','tb-cc'];
+  if (s >= 38) return ['Strong','tb-s'];
+  if (s >= 20) return ['Average','tb-a'];
+  return ['Needs Work','tb-nw'];
+}
+
+function parseColor(v) {
+  if (v >= 75) return '#a594ff';
+  if (v >= 55) return '#3ecf8e';
+  if (v >= 38) return '#4ab0f0';
+  return '#7a7890';
+}
+
+function updateStats(reports, fights) {
+  const kills = fights.filter(f => f.isKill);
+  const bosses = new Set(fights.map(f => f.boss + f.difficulty));
+  const players = new Set();
+  fights.forEach(f => f.players.forEach(p => players.add(p)));
+
+  document.getElementById('stat-reports').textContent = reports.length;
+  document.getElementById('stat-bosses').textContent  = bosses.size;
+  document.getElementById('stat-players').textContent = players.size;
+  document.getElementById('stat-pulls').textContent   = fights.length;
+}
+
+// ══════════════════════════════════════════
+// OVERVIEW TABLE
+// ══════════════════════════════════════════
+function renderOverview() {
+  const wrap = document.getElementById('overview-table-wrap');
+
+  // Build player parse map from rankings if available
+  const playerStats = buildPlayerStats();
+  if (!playerStats.length) {
+    // Show fights without ranking breakdown
+    wrap.innerHTML = `<div class="empty-state"><div class="empty-icon">📊</div>
+      Reports loaded but no ranking data yet.<br>
+      <span style="font-size:12px;color:var(--dim)">Load individual reports with the URL field above to get full parse data.</span>
+    </div>`;
+    renderAttendanceSummary(playerStats);
+    return;
+  }
+
+  // Sort by avg parse desc
+  playerStats.sort((a,b) => b.avgParse - a.avgParse);
+
+  let html = `<table>
+    <thead><tr>
+      <th onclick="sortTable('rank')">#</th>
+      <th onclick="sortTable('name')">Player</th>
+      <th onclick="sortTable('avgParse')">Avg parse</th>
+      <th onclick="sortTable('internalPct')">Within-raid %</th>
+      <th>Tier</th>
+      <th onclick="sortTable('appearances')">Kills</th>
+    </tr></thead><tbody>`;
+
+  playerStats.forEach((p, i) => {
+    const [tLabel, tClass] = tierLabel(p.avgParse);
+    const color = parseColor(p.avgParse);
+    const isYou = p.name === YOU;
+    html += `<tr>
+      <td style="color:var(--dim);font-family:'JetBrains Mono',monospace;font-size:12px">${i+1}</td>
+      <td class="player-name-cell ${isYou ? 'is-you' : ''}">${p.name}${isYou ? ' ★' : ''}</td>
+      <td>
+        <div class="parse-bar-wrap">
+          <div class="parse-bar-bg"><div class="parse-bar-fill" style="width:${p.avgParse}%;background:${color}"></div></div>
+          <span class="parse-num" style="color:${color}">${p.avgParse.toFixed(1)}</span>
+        </div>
+      </td>
+      <td>
+        <div class="parse-bar-wrap">
+          <div class="parse-bar-bg"><div class="parse-bar-fill" style="width:${p.internalPct}%;background:rgba(255,255,255,0.15)"></div></div>
+          <span class="parse-num" style="color:var(--muted)">${p.internalPct.toFixed(0)}%</span>
+        </div>
+      </td>
+      <td><span class="tier-badge ${tClass}">${tLabel}</span></td>
+      <td style="color:var(--muted);font-family:'JetBrains Mono',monospace;font-size:12px">${p.appearances}</td>
+    </tr>`;
+  });
+
+  html += '</tbody></table>';
+  wrap.innerHTML = html;
+}
+
+function buildPlayerStats() {
+  const filtered = filterFights(state.fights);
+  if (!filtered.length) return [];
+
+  const playerParses = {};
+  const playerRanks  = {};
+
+  // Use rankings data where available
+  for (const f of filtered) {
+    if (!f.rankings || !f.rankings.data) continue;
+    const rows = f.rankings.data || [];
+    const n = rows.length;
+    rows.sort((a,b) => (b.amount||0) - (a.amount||0));
+    rows.forEach((row, idx) => {
+      const name = row.name;
+      if (EXCLUDE.has(name)) return;
+      const parse = row.rankPercent || 0;
+      const internalPct = 100 * (n - idx) / n;
+      if (!playerParses[name]) { playerParses[name] = []; playerRanks[name] = []; }
+      playerParses[name].push(parse);
+      playerRanks[name].push(internalPct);
+    });
+  }
+
+  return Object.entries(playerParses)
+    .filter(([,v]) => v.length >= 1)
+    .map(([name, parses]) => ({
+      name,
+      avgParse:    parses.reduce((a,b)=>a+b,0)/parses.length,
+      internalPct: playerRanks[name].reduce((a,b)=>a+b,0)/playerRanks[name].length,
+      appearances: parses.length,
+    }));
+}
+
+function filterFights(fights) {
+  switch (state.killFilter) {
+    case 'kills': return fights.filter(f => f.isKill);
+    case 'first': {
+      const seen = new Set();
+      return fights.filter(f => {
+        if (!f.isKill) return false;
+        const key = f.boss + f.difficulty;
+        if (seen.has(key)) return false;
+        seen.add(key); return true;
+      });
+    }
+    default: return fights;
+  }
+}
+
+// ══════════════════════════════════════════
+// ATTENDANCE
+// ══════════════════════════════════════════
+function renderAttendance(reports, fights) {
+  const wrap = document.getElementById('attendance-content');
+  if (!reports.length) return;
+
+  // Track who was present per report
+  const allPlayers = new Set();
+  fights.forEach(f => f.players.forEach(p => !EXCLUDE.has(p) && allPlayers.add(p)));
+
+  const reportPresence = reports.map(r => {
+    const present = new Set();
+    (r.fights||[]).forEach(f => (f.friendlyPlayers||[]).forEach(p => present.add(p)));
+    return { code: r.code, title: r.title || r.code, present };
+  });
+
+  const players = [...allPlayers].sort();
+
+  let html = '<div class="table-wrap"><table><thead><tr><th>Player</th>';
+  reportPresence.forEach(r => { html += `<th title="${r.title}" style="max-width:60px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${r.code.slice(0,6)}</th>`; });
+  html += '<th>Att%</th></tr></thead><tbody>';
+
+  players.forEach(p => {
+    const count = reportPresence.filter(r => r.present.has(p)).length;
+    const pct = Math.round(100 * count / reportPresence.length);
+    const isYou = p === YOU;
+    html += `<tr><td class="player-name-cell ${isYou?'is-you':''}">${p}</td>`;
+    reportPresence.forEach(r => {
+      const here = r.present.has(p);
+      html += `<td style="text-align:center"><span style="font-size:14px">${here ? '✓' : '·'}</span></td>`;
+    });
+    html += `<td style="font-family:'JetBrains Mono',monospace;font-size:12px;color:${pct>=80?'var(--green)':pct>=60?'var(--gold)':'var(--red)'}">${pct}%</td></tr>`;
+  });
+
+  html += '</tbody></table></div>';
+  wrap.innerHTML = html;
+}
+
+// ══════════════════════════════════════════
+// FIGHT LOG
+// ══════════════════════════════════════════
+function renderFightLog(fights) {
+  const wrap = document.getElementById('fights-content');
+  if (!fights.length) return;
+
+  // Group by boss + difficulty
+  const grouped = {};
+  for (const f of fights) {
+    const key = f.boss + '||' + f.difficulty;
+    if (!grouped[key]) grouped[key] = [];
+    grouped[key].push(f);
+  }
+
+  let html = '';
+  for (const [key, fList] of Object.entries(grouped)) {
+    const [boss, diff] = key.split('||');
+    const kills = fList.filter(f => f.isKill).length;
+    const wipes = fList.filter(f => !f.isKill).length;
+    const bestKill = fList.filter(f=>f.isKill).sort((a,b)=>a.duration-b.duration)[0];
+    const bestTime = bestKill ? formatDuration(bestKill.duration) : '—';
+
+    html += `<div class="boss-section">
+      <div class="boss-header" onclick="toggleBoss(this)">
+        <span class="boss-name">${boss}</span>
+        <span class="boss-diff ${diff==='Heroic'?'bd-heroic':'bd-normal'}">${diff}</span>
+        <span class="boss-meta">${kills}K / ${wipes}W · best ${bestTime}</span>
+        <span style="color:var(--dim);margin-left:auto;font-size:12px">▾</span>
+      </div>
+      <div class="boss-body">`;
+
+    fList.forEach((f, i) => {
+      const d = formatDuration(f.duration);
+      html += `<div class="pull-row">
+        <span class="kill-pill ${f.isKill?'kp-kill':'kp-wipe'}">${f.isKill?'KILL':'WIPE'}</span>
+        <span class="pull-pct">${d}</span>
+        <span class="pull-time">${f.reportCode.slice(0,6)}</span>
+        <span style="font-size:11px;color:var(--dim)">Pull ${i+1}</span>
+      </div>`;
+    });
+
+    html += '</div></div>';
+  }
+
+  wrap.innerHTML = html || '<div class="empty-state">No fights found.</div>';
+}
+
+function toggleBoss(el) {
+  const body = el.nextElementSibling;
+  body.classList.toggle('open');
+}
+
+function formatDuration(ms) {
+  const s = Math.floor(ms/1000);
+  return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
+}
+
+// ══════════════════════════════════════════
+// DEMO DATA
+// ══════════════════════════════════════════
+function loadDemo() {
+  // Inject the S1 data we've already analysed
+  const demoFights = [
+    { boss:'Vorasius',                diff:'Normal', isKill:true, rankings:{ data:[
+      {name:'Vris',rankPercent:79},{name:'Botokai',rankPercent:75},{name:'Drinkincokes',rankPercent:68},
+      {name:'Tdrex',rankPercent:65},{name:'Owchy',rankPercent:56},{name:'Baahthas',rankPercent:43},
+      {name:'Pudkudii',rankPercent:42},{name:'Sunreaver',rankPercent:34},{name:'Kütham',rankPercent:29},
+      {name:'Fulbelly',rankPercent:26},{name:'Kizzer',rankPercent:15},{name:'Ohemefgee',rankPercent:9},
+      {name:'Ohshifty',rankPercent:6},{name:'Slyxan',rankPercent:5},
+    ]}},
+    { boss:'Vorasius',                diff:'Heroic', isKill:true, rankings:{ data:[
+      {name:'Fulbelly',rankPercent:93},{name:'Tdrex',rankPercent:55},{name:'Botokai',rankPercent:46},
+      {name:'Baahthas',rankPercent:45},{name:'Vris',rankPercent:40},{name:'Sunreaver',rankPercent:37},
+      {name:'Pudkudii',rankPercent:33},{name:'Ohemefgee',rankPercent:23},{name:'Slyxan',rankPercent:21},
+      {name:'Kütham',rankPercent:17},{name:'Thanndra',rankPercent:16},{name:'Ohshifty',rankPercent:9},
+    ]}},
+    { boss:'Fallen-King Salhadaar',   diff:'Normal', isKill:true, rankings:{ data:[
+      {name:'Vris',rankPercent:73},{name:'Ewoze',rankPercent:69},{name:'Drinkincokes',rankPercent:64},
+      {name:'Pudkudii',rankPercent:54},{name:'Botokai',rankPercent:45},{name:'Ohemefgee',rankPercent:42},
+      {name:'Owchy',rankPercent:40},{name:'Thanndra',rankPercent:36},{name:'Fulbelly',rankPercent:35},
+      {name:'Tdrex',rankPercent:35},{name:'Sunreaver',rankPercent:20},{name:'Kütham',rankPercent:12},
+      {name:'Kizzer',rankPercent:8},
+    ]}},
+    { boss:'Fallen-King Salhadaar',   diff:'Heroic', isKill:true, rankings:{ data:[
+      {name:'Vris',rankPercent:80},{name:'Fulbelly',rankPercent:77},{name:'Ewoze',rankPercent:49},
+      {name:'Sunreaver',rankPercent:48},{name:'Ohemefgee',rankPercent:39},{name:'Tdrex',rankPercent:32},
+      {name:'Baahthas',rankPercent:28},{name:'Pudkudii',rankPercent:27},{name:'Slyxan',rankPercent:27},
+      {name:'Thanndra',rankPercent:21},{name:'Botokai',rankPercent:19},{name:'Kütham',rankPercent:12},
+      {name:'Kizzer',rankPercent:10},
+    ]}},
+    { boss:'Chimaerus the Undreamt God', diff:'Normal', isKill:true, rankings:{ data:[
+      {name:'Sunreaver',rankPercent:80},{name:'Vris',rankPercent:77},{name:'Owchy',rankPercent:62},
+      {name:'Drinkincokes',rankPercent:57},{name:'Fulbelly',rankPercent:44},{name:'Thanndra',rankPercent:42},
+      {name:'Ohemefgee',rankPercent:42},{name:'Tdrex',rankPercent:41},{name:'Botokai',rankPercent:37},
+      {name:'Ohshifty',rankPercent:34},{name:'Baahthas',rankPercent:25},{name:'Pudkudii',rankPercent:26},
+      {name:'Kütham',rankPercent:7},{name:'Kizzer',rankPercent:4},
+    ]}},
+    { boss:'Chimaerus the Undreamt God', diff:'Heroic', isKill:true, rankings:{ data:[
+      {name:'Fulbelly',rankPercent:82},{name:'Vris',rankPercent:79},{name:'Ewoze',rankPercent:69},
+      {name:'Pudkudii',rankPercent:54},{name:'Tdrex',rankPercent:45},{name:'Sunreaver',rankPercent:38},
+      {name:'Kütham',rankPercent:35},{name:'Ohemefgee',rankPercent:33},{name:'Thanndra',rankPercent:27},
+      {name:'Ohshifty',rankPercent:25},{name:'Botokai',rankPercent:22},{name:'Slyxan',rankPercent:15},
+      {name:'Kizzer',rankPercent:14},
+    ]}},
+    { boss:'Crown of the Cosmos',     diff:'Normal', isKill:true, rankings:{ data:[
+      {name:'Drinkincokes',rankPercent:92},{name:'Sunreaver',rankPercent:90},{name:'Vris',rankPercent:83},
+      {name:'Baahthas',rankPercent:80},{name:'Botokai',rankPercent:74},{name:'Kizzer',rankPercent:66},
+      {name:'Ohemefgee',rankPercent:63},{name:'Fulbelly',rankPercent:58},{name:'Ewoze',rankPercent:57},
+      {name:'Pudkudii',rankPercent:52},{name:'Tdrex',rankPercent:51},{name:'Thanndra',rankPercent:46},
+      {name:'Slyxan',rankPercent:41},{name:'Ohshifty',rankPercent:32},
+    ]}},
+    { boss:'Imperator Averzian',      diff:'Normal', isKill:true, rankings:{ data:[
+      {name:'Ewoze',rankPercent:85},{name:'Drinkincokes',rankPercent:77},{name:'Vris',rankPercent:71},
+      {name:'Fulbelly',rankPercent:68},{name:'Pudkudii',rankPercent:63},{name:'Sunreaver',rankPercent:62},
+      {name:'Owchy',rankPercent:62},{name:'Botokai',rankPercent:60},{name:'Tdrex',rankPercent:59},
+      {name:'Ohshifty',rankPercent:56},{name:'Baahthas',rankPercent:45},{name:'Kütham',rankPercent:34},
+      {name:'Ohemefgee',rankPercent:30},{name:'Thanndra',rankPercent:18},{name:'Kizzer',rankPercent:5},
+    ]}},
+    { boss:'Vaelgor & Ezzorak',       diff:'Normal', isKill:true, rankings:{ data:[
+      {name:'Ewoze',rankPercent:85},{name:'Drinkincokes',rankPercent:66},{name:'Botokai',rankPercent:57},
+      {name:'Tdrex',rankPercent:56},{name:'Owchy',rankPercent:48},{name:'Fulbelly',rankPercent:46},
+      {name:'Ohemefgee',rankPercent:36},{name:'Sunreaver',rankPercent:34},{name:'Vris',rankPercent:33},
+      {name:'Pudkudii',rankPercent:31},{name:'Ohshifty',rankPercent:24},{name:'Kütham',rankPercent:15},
+      {name:'Kizzer',rankPercent:7},{name:'Baahthas',rankPercent:7},
+    ]}},
+    { boss:'Lightblinded Vanguard',   diff:'Normal', isKill:true, rankings:{ data:[
+      {name:'Ewoze',rankPercent:60},{name:'Vris',rankPercent:48},{name:'Owchy',rankPercent:37},
+      {name:'Ohemefgee',rankPercent:36},{name:'Drinkincokes',rankPercent:34},{name:'Ohshifty',rankPercent:32},
+      {name:'Baahthas',rankPercent:31},{name:'Thanndra',rankPercent:30},{name:'Fulbelly',rankPercent:28},
+      {name:'Pudkudii',rankPercent:26},{name:'Sunreaver',rankPercent:21},{name:'Botokai',rankPercent:14},
+      {name:'Kütham',rankPercent:11},{name:'Kizzer',rankPercent:4},
+    ]}},
+  ].map((f,i) => ({
+    ...f, reportCode:'DEMO01', reportTitle:'Demo — S1 First Kills',
+    reportStart:0, startTime:i*300000, endTime:i*300000+240000,
+    duration:240000, players: f.rankings.data.map(r=>r.name),
+    fightId: i+1,
+  }));
+
+  state.reports = [{ code:'DEMO01', title:'Demo — S1 First Kills', startTime:0, endTime:9999999, fights: demoFights }];
+  state.fights  = demoFights;
+  processReports(state.reports);
+  onConnected();
+}
+
+// ══════════════════════════════════════════
+// UI HELPERS
+// ══════════════════════════════════════════
+function showError(msg) {
+  const el = document.getElementById('connect-error');
+  el.textContent = msg; el.style.display = 'block';
+}
+function showLoading(id, msg) {
+  const el = document.getElementById(id);
+  if (el) el.innerHTML = `<div class="loading-state"><div class="spinner"></div><span>${msg}</span></div>`;
+}
+function showEmptyState(id, msg) {
+  const el = document.getElementById(id);
+  if (el) el.innerHTML = `<div class="empty-state"><div class="empty-icon">⚠</div>${msg}</div>`;
+}
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach((t,i) => {
+    const panels = ['overview','damage','healing','tanks','attendance','fights'];
+    t.classList.toggle('active', panels[i] === name);
+  });
+  document.querySelectorAll('.tab-panel').forEach(p => {
+    p.classList.toggle('active', p.id === 'tab-' + name);
+  });
+}
+function setKillFilter(val, btn) {
+  state.killFilter = val;
+  document.querySelectorAll('.toggle-opt').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderOverview();
+}
+function renderAttendanceSummary() {}
+
+// ══════════════════════════════════════════
+// BOOT
+// ══════════════════════════════════════════
+window.addEventListener('DOMContentLoaded', () => {
+  // Check if this is an OAuth callback
+  if (window.location.search.includes('code=')) {
+    handleCallback();
+  }
+});
+</script>
+</body>
+</html>
